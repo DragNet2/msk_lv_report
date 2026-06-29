@@ -26,7 +26,8 @@ get_db_size_bytes() {
 }
 
 get_users_count() {
-    sudo -u postgres psql -d ukusongs -t -c "SELECT COUNT(*) FROM pg_user WHERE usename != 'postgres';" 2>/dev/null | tr -d ' ' || echo "Error"
+    # Количество пользователей сайта (из таблицы users)
+    sudo -u postgres psql -d ukusongs -t -c "SELECT COUNT(*) FROM users;" 2>/dev/null | tr -d ' ' || echo "Error"
 }
 
 get_backups_size() {

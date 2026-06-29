@@ -8,14 +8,25 @@
 set -euo pipefail
 
 #------------------------------------------------------------------------------
-# Конфигурация
+# Загрузка конфигурации
+#------------------------------------------------------------------------------
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SCRIPT_DIR/../.env" ]; then
+    set -a
+    source "$SCRIPT_DIR/../.env"
+    set +a
+fi
+
+#------------------------------------------------------------------------------
+# Конфигурация (defaults)
 #------------------------------------------------------------------------------
 
 # MSK Server
 MSK_HOST="${MSK_HOST:-195.209.214.24}"
 MSK_USER="${MSK_USER:-ubuntu}"
-MSK_KEY="${MSK_KEY:-/Users/bredeshok/Yandex.Disk.localized/TRAE/ukusongs/privatekey-1043538.pem}"
+MSK_KEY="${MSK_KEY:-/root/.ssh/id_ed25519_traefk}"
 MSK_METRICS_PATH="/tmp/msk_lv_metrics/msk_metrics.json"
+MSK_SCRIPT_PATH="/opt/msk_lv_report/scripts/collect_msk_metrics.sh"
 
 # Telegram
 TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
@@ -48,8 +59,8 @@ get_lv_metrics() {
     LV_DB_SIZE=$(sudo -u postgres psql -d ukusongs -t -c "SELECT pg_size_pretty(pg_database_size('ukusongs'));" 2>/dev/null | tr -d ' ' || echo "Error")
     LV_DB_SIZE_BYTES=$(sudo -u postgres psql -d ukusongs -t -c "SELECT pg_database_size('ukusongs');" 2>/dev/null | tr -d ' ' || echo "0")
 
-    # Количество пользователей
-    LV_USERS_COUNT=$(sudo -u postgres psql -d ukusongs -t -c "SELECT COUNT(*) FROM pg_user WHERE usename != 'postgres';" 2>/dev/null | tr -d ' ' || echo "Error")
+    # Количество пользователей сайта
+    LV_USERS_COUNT=$(sudo -u postgres psql -d ukusongs -t -c "SELECT COUNT(*) FROM users;" 2>/dev/null | tr -d ' ' || echo "Error")
 
     # Бэкапы на LV нет (репликация)
     LV_BACKUPS_SIZE="N/A (репликация)"
@@ -70,7 +81,7 @@ fetch_msk_metrics() {
     log "Fetching MSK metrics from $MSK_HOST..."
 
     # Вариант 1: Запустить скрипт сбора на MSK через SSH
-    if ssh -i "$MSK_KEY" -o StrictHostKeyChecking=no -o ConnectTimeout=10 "$MSK_USER@$MSK_HOST" 'bash -s' < /opt/msk_lv_bot/scripts/collect_msk_metrics.sh > "$MSK_METRICS_LOCAL" 2>&1; then
+    if ssh -i "$MSK_KEY" -o StrictHostKeyChecking=no -o ConnectTimeout=10 "$MSK_USER@$MSK_HOST" "bash -s" < "$MSK_SCRIPT_PATH" > "$MSK_METRICS_LOCAL" 2>&1; then
         log "MSK metrics collected via SSH exec"
         return 0
     fi

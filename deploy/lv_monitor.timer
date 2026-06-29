@@ -2,7 +2,7 @@
 Description=Timer for LV monitoring (collects MSK metrics and sends to Telegram)
 
 [Timer]
-OnCalendar=*-*-* *:0/15:00
+OnCalendar=*-*-* 03:00:00
 AccuracySec=1min
 
 [Install]
