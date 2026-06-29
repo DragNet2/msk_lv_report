@@ -1,0 +1,10 @@
+[Unit]
+Description=Timer for LV monitoring (collects MSK metrics and sends to Telegram)
+Requires=lv_monitor.service
+
+[Timer]
+OnCalendar=*:0/15  # Every 15 minutes
+Persistent=true
+
+[Install]
+WantedBy=timers.target
